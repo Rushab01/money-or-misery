@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Money or Misery</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root{
+  --bg:#0a0a0f;--card:#1a1a26;--border:#2a2a3f;
+  --accent:#ff2d55;--gold:#ffd60a;--cyan:#00d4ff;--green:#00ff88;
+  --text:#f0f0ff;--muted:#6b6b8a;
+  --fh:'Bebas Neue',sans-serif;--fb:'Space Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--fb);overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse 60% 40% at 20% 20%,rgba(255,45,85,.08) 0%,transparent 60%),
+             radial-gradient(ellipse 50% 40% at 80% 80%,rgba(0,212,255,.06) 0%,transparent 60%);}
+#root{position:relative;z-index:1;max-width:900px;margin:0 auto;}
+
+/* ── HEADER ── */
+.hdr{padding:.8rem 1.25rem .5rem;border-bottom:.5px solid var(--border);}
+.hdr-row{display:flex;align-items:baseline;justify-content:space-between;}
+.app-title{font-family:var(--fh);font-size:clamp(1.6rem,6vw,2.8rem);letter-spacing:2px;line-height:1;}
+.app-title span{color:var(--gold);}
+.app-sub{font-size:9px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;}
+
+/* ── TICKER ── */
+.ticker-wrap{overflow:hidden;border-bottom:.5px solid var(--border);padding:5px 0;background:rgba(26,26,38,.7);}
+.ticker-inner{display:flex;gap:36px;white-space:nowrap;animation:tickScroll 30s linear infinite;width:max-content;}
+.ticker-inner:hover{animation-play-state:paused;}
+.t-item{font-size:10px;letter-spacing:1px;color:var(--muted);}
+.t-item b{color:var(--gold);margin-right:5px;}
+@keyframes tickScroll{from{transform:translateX(0);}to{transform:translateX(-50%);}}
+
+/* ── SLIDE DOTS ── */
+.slide-dots{display:flex;justify-content:center;gap:8px;padding:.6rem 0 .3rem;}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--border);transition:all .2s;cursor:pointer;}
+.dot.active{background:var(--gold);width:18px;border-radius:3px;}
+
+/* ── SLIDES VIEWPORT ── */
+.slides-viewport{overflow:hidden;position:relative;}
+.slides-track{display:flex;transition:transform .35s cubic-bezier(.4,0,.2,1);will-change:transform;}
+.slide{min-width:100%;padding:1.1rem 1.25rem;flex-shrink:0;}
+
+/* ── SLIDE LABEL ── */
+.slide-label{font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:.85rem;display:flex;align-items:center;gap:8px;}
+.slide-label::after{content:'';flex:1;height:.5px;background:var(--border);}
+
+/* ── SHARED COMPONENTS ── */
+.sec-label{font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:.75rem;display:block;}
+.card{background:var(--card);border:.5px solid var(--border);border-radius:8px;padding:1.1rem 1.25rem;margin-bottom:1rem;}
+.sl-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1rem;}
+@media(max-width:480px){.sl-row{grid-template-columns:1fr;}}
+.sl-box{background:var(--card);border:.5px solid var(--border);border-radius:8px;padding:.85rem 1rem;}
+.sl-hdr{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:.5rem;}
+.sl-lbl{font-size:9px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;}
+.sl-val{font-family:var(--fh);font-size:1.3rem;}
+.sl-val.ac{color:var(--accent);}
+input[type=range]{width:100%;appearance:none;height:3px;background:var(--border);border-radius:2px;outline:none;cursor:pointer;}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:15px;height:15px;border-radius:50%;background:var(--accent);cursor:pointer;transition:transform .15s;}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.3);}
+.sl-gold input[type=range]::-webkit-slider-thumb{background:var(--gold);}
+.sl-cyan input[type=range]::-webkit-slider-thumb{background:var(--cyan);}
+.met-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:1rem;}
+.met{background:var(--card);border:.5px solid var(--border);border-radius:8px;padding:.85rem;text-align:center;}
+.met.hl{border-color:var(--accent);}
+.met-l{font-size:8px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:3px;}
+.met-n{font-family:var(--fh);font-size:1.35rem;}
+.c-gold{color:var(--gold);}.c-cyan{color:var(--cyan);}.c-green{color:var(--green);}.c-accent{color:var(--accent);}
+
+/* ── SLIDE 1: CALCULATOR ── */
+.choose-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1rem;}
+@media(max-width:440px){.choose-grid{grid-template-columns:1fr;}}
+.side-card{border:1.5px solid var(--border);border-radius:8px;padding:.9rem;cursor:pointer;
+  transition:all .2s;background:var(--card);text-align:center;position:relative;overflow:hidden;}
+.side-card::before{content:'';position:absolute;inset:0;opacity:0;transition:opacity .2s;}
+.side-card.simple::before{background:linear-gradient(135deg,rgba(0,212,255,.07),transparent);}
+.side-card.compound::before{background:linear-gradient(135deg,rgba(255,214,10,.09),transparent);}
+.side-card:hover{transform:translateY(-2px);}
+.side-card.active.simple{border-color:var(--cyan);box-shadow:0 0 18px rgba(0,212,255,.18);}
+.side-card.active.compound{border-color:var(--gold);box-shadow:0 0 18px rgba(255,214,10,.18);}
+.side-card.active::before{opacity:1;}
+.s-badge{position:absolute;top:7px;right:7px;font-size:8px;letter-spacing:2px;padding:2px 5px;border-radius:3px;display:none;}
+.side-card.active.simple .s-badge{display:block;background:var(--cyan);color:#000;}
+.side-card.active.compound .s-badge{display:block;background:var(--gold);color:#000;}
+.s-emoji{font-size:1.8rem;margin-bottom:.3rem;}
+.s-name{font-family:var(--fh);font-size:1.3rem;letter-spacing:1px;}
+.side-card.simple .s-name{color:var(--cyan);}
+.side-card.compound .s-name{color:var(--gold);}
+.s-desc{font-size:9px;color:var(--muted);margin-top:.25rem;line-height:1.5;}
+.s-quote{font-size:8px;font-style:italic;color:var(--muted);margin-top:.5rem;border-left:2px solid var(--border);padding-left:6px;text-align:left;}
+.verdict{background:var(--card);border:.5px solid var(--border);border-radius:8px;padding:1rem;margin-bottom:1rem;text-align:center;}
+.v-eyebrow{font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:.35rem;}
+.v-text{font-family:var(--fh);font-size:clamp(.95rem,3.5vw,1.7rem);line-height:1.1;min-height:1.8rem;}
+.v-text.simple{color:var(--cyan);}.v-text.compound{color:var(--gold);}
+.v-controls{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:.65rem;flex-wrap:wrap;}
+.speak-btn{background:transparent;border:1px solid var(--border);border-radius:6px;padding:5px 12px;
+  cursor:pointer;font-family:var(--fb);font-size:10px;color:var(--muted);letter-spacing:1px;
+  transition:all .2s;display:flex;align-items:center;gap:5px;}
+.speak-btn:hover{border-color:var(--muted);color:var(--text);}
+.chart-card{background:var(--card);border:.5px solid var(--border);border-radius:8px;padding:1rem;margin-bottom:.5rem;}
+.chart-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:.6rem;}
+.chart-leg{display:flex;gap:12px;font-size:9px;color:var(--muted);}
+.chart-leg span{display:flex;align-items:center;gap:4px;}
+.leg-dot{width:7px;height:7px;border-radius:1px;}
+
+/* ── SLIDE 2: EMI ── */
+.emi-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:1rem 0;}
+.emi-stat{text-align:center;}
+.emi-sn{font-family:var(--fh);font-size:1.3rem;}
+.emi-sl{font-size:8px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin-top:2px;}
+.emi-roast{font-size:11px;font-style:italic;color:var(--muted);border-left:2px solid var(--accent);padding-left:10px;margin-top:.75rem;line-height:1.7;}
+
+/* ── SLIDE 3: HOROSCOPE ── */
+.horo-card{background:var(--card);border:.5px solid var(--border);border-radius:8px;padding:1.4rem;text-align:center;cursor:pointer;transition:border-color .2s;}
+.horo-card:hover{border-color:var(--gold);}
+.horo-sign{font-size:3rem;margin-bottom:.35rem;}
+.horo-name{font-family:var(--fh);font-size:1.9rem;color:var(--gold);letter-spacing:2px;}
+.horo-reading{font-size:10px;color:var(--muted);margin-top:.65rem;line-height:1.85;max-width:500px;margin-left:auto;margin-right:auto;}
+.horo-lucky{font-size:10px;margin-top:.65rem;color:var(--text);}
+.horo-lucky span{color:var(--cyan);}
+.horo-tap{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-top:.85rem;display:block;}
+
+/* ── SCROLLABLE SECTIONS ── */
+.scroll-sections{padding:0 1.25rem 2rem;}
+.section-hdr{font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin:1.5rem 0 .75rem;display:flex;align-items:center;gap:8px;}
+.section-hdr::after{content:'';flex:1;height:.5px;background:var(--border);}
+
+/* bizarre */
+.biz-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;}
+@media(max-width:440px){.biz-grid{grid-template-columns:1fr;}}
+.biz-card{background:var(--card);border:.5px solid var(--border);border-radius:8px;padding:.85rem;
+  display:flex;align-items:center;gap:10px;transition:border-color .2s;}
+.biz-card:hover{border-color:var(--accent);}
+.biz-icon{font-size:1.7rem;flex-shrink:0;}
+.biz-count{font-family:var(--fh);font-size:1.2rem;color:var(--accent);}
+.biz-thing{font-size:11px;font-weight:700;color:var(--text);}
+.biz-note{font-size:9px;color:var(--muted);margin-top:1px;}
+.final-roast{text-align:center;padding:.85rem 0;font-size:11px;color:var(--muted);line-height:2;}
+.final-roast strong{color:var(--accent);}
+
+/* pop culture */
+.pc-item{display:flex;gap:12px;align-items:flex-start;padding:.75rem 0;border-bottom:.5px solid var(--border);}
+.pc-item:last-child{border-bottom:none;}
+.pc-av{font-size:1.5rem;flex-shrink:0;width:34px;text-align:center;}
+.pc-name{font-size:11px;font-weight:700;color:var(--text);margin-bottom:2px;}
+.pc-q{font-size:10px;font-style:italic;color:var(--muted);line-height:1.6;}
+.pc-v{font-size:8px;margin-top:3px;padding:2px 6px;border-radius:3px;display:inline-block;}
+.pc-v.bad{background:rgba(255,45,85,.2);color:var(--accent);}
+.pc-v.good{background:rgba(0,255,136,.15);color:var(--green);}
+.pc-v.neutral{background:rgba(0,212,255,.15);color:var(--cyan);}
+
+/* regret */
+.regret-num{font-family:var(--fh);font-size:clamp(2rem,8vw,4rem);color:var(--accent);text-align:center;line-height:1;margin:.5rem 0;}
+.regret-sub{font-size:9px;color:var(--muted);text-align:center;letter-spacing:1px;}
+.regret-cry{font-size:11px;color:var(--muted);text-align:center;margin-top:.65rem;font-style:italic;line-height:1.7;}
+
+/* ── CREDIT ── */
+.credit{border-top:.5px solid var(--border);padding:.6rem 1.25rem;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+.credit-left{font-size:9px;color:var(--muted);letter-spacing:1px;}
+.credit-left strong{color:var(--accent);}
+.credit-right{display:flex;gap:8px;}
+.credit-link{font-size:9px;letter-spacing:1px;text-decoration:none;color:var(--muted);
+  padding:3px 8px;border:.5px solid var(--border);border-radius:4px;transition:all .2s;}
+.credit-link.yt{color:#ff5555;}
+.credit-link.yt:hover{border-color:#ff5555;}
+.credit-link.cl{color:var(--cyan);}
+.credit-link.cl:hover{border-color:var(--cyan);}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeIn{from{opacity:0;transform:translateY(5px);}to{opacity:1;transform:none;}}
+.flash{animation:fadeIn .25s ease;}
+@keyframes tickAnim{from{opacity:0;transform:scale(.9);}to{opacity:1;transform:scale(1);}}
+.tick{animation:tickAnim .22s ease;}
+
+/* ── PTR ── */
+#ptr-overlay{position:fixed;top:0;left:0;right:0;height:0;overflow:hidden;z-index:9999;
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-end;pointer-events:none;
+  background:linear-gradient(to bottom,rgba(10,10,15,.98) 0%,transparent 100%);transition:height .05s linear;}
+#ptr-hands{font-size:2.8rem;margin-bottom:8px;transform:translateY(0);
+  transition:transform .35s cubic-bezier(.34,1.56,.64,1);filter:drop-shadow(0 0 12px rgba(255,214,10,.6));user-select:none;}
+#ptr-hint{font-family:var(--fb);font-size:10px;letter-spacing:3px;color:var(--gold);
+  opacity:0;margin-bottom:14px;transition:opacity .2s;text-transform:uppercase;}
+.ptr-coin{position:fixed;top:-40px;font-size:1.4rem;z-index:10000;pointer-events:none;
+  animation:coinFall .9s cubic-bezier(.25,.46,.45,.94) forwards;}
+@keyframes coinFall{0%{transform:translateY(0) rotate(0deg) scale(.6);opacity:1;}60%{opacity:1;}100%{transform:translateY(100vh) rotate(720deg) scale(1.1);opacity:0;}}
+@keyframes handsGrab{0%{transform:translateY(0) scale(1);}40%{transform:translateY(-18px) scale(1.15);}70%{transform:translateY(8px) scale(.95);}100%{transform:translateY(0) scale(1);}}
+.hands-grabbing{animation:handsGrab .5s ease forwards !important;transition:none !important;}
+</style>
+</head>
+<body>
+
+<div id="ptr-overlay">
+  <div id="ptr-hint">release to reload</div>
+  <div id="ptr-hands">🙌</div>
+</div>
+
+<div id="root">
+
+  <!-- HEADER -->
+  <div class="hdr">
+    <div class="hdr-row">
+      <div class="app-title">MONEY <span>OR</span> MISERY</div>
+      <div class="app-sub">⚠ financial horror show ⚠</div>
+    </div>
+  </div>
+
+  <!-- TICKER -->
+  <div class="ticker-wrap">
+    <div class="ticker-inner" id="ticker-inner"></div>
+  </div>
+
+  <!-- SLIDE DOTS -->
+  <div class="slide-dots">
+    <div class="dot active" onclick="goSlide(0)"></div>
+    <div class="dot" onclick="goSlide(1)"></div>
+    <div class="dot" onclick="goSlide(2)"></div>
+  </div>
+
+  <!-- SLIDES -->
+  <div class="slides-viewport" id="slides-viewport">
+    <div class="slides-track" id="slides-track">
+
+      <!-- SLIDE 0: CALCULATOR -->
+      <div class="slide" id="slide-0">
+        <div class="slide-label">💰 calculator</div>
+        <div class="choose-grid">
+          <div class="side-card simple" id="btn-simple" onclick="setMode('simple')">
+            <div class="s-badge">CHOSEN</div>
+            <div class="s-emoji">😐</div>
+            <div class="s-name">SIMPLE</div>
+            <div class="s-desc">Same dosa every day for 20 years. Safe. Predictable. Sad.</div>
+            <div class="s-quote">"It is what it is." — Someone who didn't try</div>
+          </div>
+          <div class="side-card compound active" id="btn-compound" onclick="setMode('compound')">
+            <div class="s-badge">CHOSEN</div>
+            <div class="s-emoji">🤑</div>
+            <div class="s-name">COMPOUND</div>
+            <div class="s-desc">Saif Ali Khan villain arc — quietly grows, then suddenly owns everything.</div>
+            <div class="s-quote">"8th wonder of the world." — Einstein (allegedly)</div>
+          </div>
+        </div>
+        <div class="sl-row">
+          <div class="sl-box">
+            <div class="sl-hdr"><span class="sl-lbl">Principal</span><span class="sl-val" id="v-principal">₹1,00,000</span></div>
+            <input type="range" min="10000" max="1000000" step="10000" value="100000" id="principal" oninput="update()"/>
+          </div>
+          <div class="sl-box">
+            <div class="sl-hdr"><span class="sl-lbl">Annual Rate</span><span class="sl-val ac" id="v-rate">8%</span></div>
+            <input type="range" min="1" max="24" step="0.5" value="8" id="rate" oninput="update()"/>
+          </div>
+          <div class="sl-box">
+            <div class="sl-hdr"><span class="sl-lbl">Time (years)</span><span class="sl-val" id="v-years">20 yrs</span></div>
+            <input type="range" min="1" max="40" step="1" value="20" id="years" oninput="update()"/>
+          </div>
+          <div class="sl-box sl-gold" id="sl-freq" style="opacity:.35;pointer-events:none;">
+            <div class="sl-hdr"><span class="sl-lbl">Compounding</span><span class="sl-val" id="v-freq">Annually</span></div>
+            <input type="range" min="0" max="3" step="1" value="0" id="freq" oninput="update()"/>
+          </div>
+        </div>
+        <div class="verdict">
+          <div class="v-eyebrow">the algorithm has spoken —</div>
+          <div class="v-text compound" id="verdict-text">Loading your fate...</div>
+          <div class="v-controls">
+            <button class="speak-btn" id="speak-btn" onclick="speakVerdict()">
+              <span id="speak-icon">🔊</span><span id="speak-label">SPEAK IT</span>
+            </button>
+            <span style="font-size:9px;color:var(--muted);">vol</span>
+            <input type="range" id="vol-slider" min="0" max="1" step="0.05" value="0.9" style="width:70px;"/>
+            <span style="font-size:9px;color:var(--muted);" id="vol-display">90%</span>
+          </div>
+        </div>
+        <div class="met-row">
+          <div class="met"><div class="met-l">Your Method</div><div class="met-n c-gold" id="m-yours">₹0</div></div>
+          <div class="met"><div class="met-l">Interest Earned</div><div class="met-n c-green" id="m-interest">₹0</div></div>
+          <div class="met hl"><div class="met-l">Could've Had</div><div class="met-n c-gold" id="m-compound">₹0</div></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-hdr">
+            <span style="font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);">Growth trajectory</span>
+            <div class="chart-leg">
+              <span><span class="leg-dot" style="background:#ffd60a"></span>Compound</span>
+              <span><span class="leg-dot" style="background:#00d4ff"></span>Simple</span>
+            </div>
+          </div>
+          <div style="position:relative;height:180px;width:100%"><canvas id="chart"></canvas></div>
+        </div>
+      </div>
+
+      <!-- SLIDE 1: EMI ROASTER -->
+      <div class="slide" id="slide-1">
+        <div class="slide-label">🏦 emi roaster</div>
+        <div class="card">
+          <div class="sl-row">
+            <div class="sl-box">
+              <div class="sl-hdr"><span class="sl-lbl">Loan Amount</span><span class="sl-val" id="emi-p-out">₹5,00,000</span></div>
+              <input type="range" min="50000" max="10000000" step="50000" value="500000" id="emi-p" oninput="updateEMI()"/>
+            </div>
+            <div class="sl-box">
+              <div class="sl-hdr"><span class="sl-lbl">Interest Rate</span><span class="sl-val ac" id="emi-r-out">12%</span></div>
+              <input type="range" min="5" max="36" step="0.5" value="12" id="emi-r" oninput="updateEMI()"/>
+            </div>
+            <div class="sl-box">
+              <div class="sl-hdr"><span class="sl-lbl">Tenure</span><span class="sl-val" id="emi-t-out">5 yrs</span></div>
+              <input type="range" min="1" max="30" step="1" value="5" id="emi-t" oninput="updateEMI()"/>
+            </div>
+          </div>
+          <div class="emi-stats">
+            <div class="emi-stat"><div class="emi-sn c-cyan" id="emi-monthly">₹0</div><div class="emi-sl">Monthly EMI</div></div>
+            <div class="emi-stat"><div class="emi-sn" style="color:#ff6b00;" id="emi-int">₹0</div><div class="emi-sl">Interest Paid</div></div>
+            <div class="emi-stat"><div class="emi-sn c-accent" id="emi-total">₹0</div><div class="emi-sl">Total Paid</div></div>
+          </div>
+          <div class="emi-roast" id="emi-roast">calculating your pain...</div>
+        </div>
+        <div class="card">
+          <div style="font-size:9px;letter-spacing:2px;color:var(--muted);text-align:center;margin-bottom:.6rem;text-transform:uppercase;">interest vs principal</div>
+          <div style="height:14px;border-radius:4px;overflow:hidden;background:var(--border);">
+            <div id="emi-bar" style="height:100%;background:var(--accent);border-radius:4px;transition:width .4s ease;width:30%;"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--muted);margin-top:.4rem;">
+            <span>principal <span id="emi-p-pct" style="color:var(--cyan);">70%</span></span>
+            <span>interest <span id="emi-i-pct" style="color:var(--accent);">30%</span></span>
+          </div>
+        </div>
+        <div class="card" style="text-align:center;">
+          <div style="font-size:9px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:.4rem;">remember</div>
+          <div style="font-family:var(--fh);font-size:1.3rem;color:var(--gold);">the bank is not your friend</div>
+          <div style="font-size:10px;color:var(--muted);margin-top:.4rem;font-style:italic;">the bank is the final boss.</div>
+        </div>
+      </div>
+
+      <!-- SLIDE 2: HOROSCOPE -->
+      <div class="slide" id="slide-2">
+        <div class="slide-label">🔮 financial horoscope</div>
+        <div class="horo-card" onclick="newHoroscope()">
+          <div class="horo-sign" id="horo-sign">♈</div>
+          <div class="horo-name" id="horo-name">LOADING...</div>
+          <div class="horo-reading" id="horo-reading">The stars are calculating your financial destiny...</div>
+          <div class="horo-lucky">Lucky stock: <span id="horo-stock">—</span> &nbsp;|&nbsp; Lucky number: <span id="horo-num">—</span> &nbsp;|&nbsp; Avoid: <span id="horo-avoid">—</span></div>
+          <span class="horo-tap">tap to get a new reading ✦</span>
+        </div>
+        <div class="card" style="text-align:center;margin-top:1rem;">
+          <div style="font-size:9px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:.4rem;">today's financial energy</div>
+          <div style="font-family:var(--fh);font-size:1.3rem;color:var(--accent);" id="horo-energy">chaotic neutral 🌀</div>
+        </div>
+      </div>
+
+    </div><!-- /slides-track -->
+  </div><!-- /slides-viewport -->
+
+  <!-- ══ SCROLLABLE SECTIONS ══ -->
+  <div class="scroll-sections">
+
+    <!-- BIZARRE -->
+    <div class="section-hdr">🤯 what your interest actually equals</div>
+    <div class="biz-grid" id="bizarre-grid"></div>
+    <div class="final-roast" id="final-roast"></div>
+
+    <!-- POP CULTURE -->
+    <div class="section-hdr">🎬 hall of financial fame and shame</div>
+    <div class="card" style="padding:.75rem 1.1rem;">
+      <div id="pc-container"></div>
+    </div>
+
+    <!-- REGRET -->
+    <div class="section-hdr">⏰ regret machine</div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:.5rem;">
+        <span style="font-size:9px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;">I started</span>
+        <span style="font-family:var(--fh);font-size:1.2rem;color:var(--accent);" id="regret-years-out">10 years late</span>
+      </div>
+      <input type="range" min="1" max="30" step="1" value="10" id="regret-years" oninput="updateRegret()" style="width:100%;margin-bottom:1.1rem;"/>
+      <div class="regret-num" id="regret-number">₹0</div>
+      <div class="regret-sub">missed by starting late</div>
+      <div class="regret-cry" id="regret-cry"></div>
+    </div>
+    <div class="card" style="text-align:center;">
+      <div style="font-size:9px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:.4rem;">best time to start was yesterday</div>
+      <div style="font-family:var(--fh);font-size:1.3rem;color:var(--green);">second best time is right now</div>
+      <div style="font-size:10px;color:var(--muted);margin-top:.4rem;font-style:italic;">— ancient proverb. also r/personalfinanceindia.</div>
+    </div>
+
+  </div>
+
+  <!-- CREDIT -->
+  <div class="credit">
+    <div class="credit-left">made with chaos by <strong>rushabxclaude</strong></div>
+    <div class="credit-right">
+      <a class="credit-link cl" href="https://claude.ai" target="_blank">✦ Claude</a>
+      <a class="credit-link yt" href="https://www.youtube.com/@MaihooRush" target="_blank">▶ MaihooRush</a>
+    </div>
+  </div>
+
+</div><!-- /root -->
+
+<script>
+// ── DATA ─────────────────────────────────────────────────────
+const freqLabels=['Annually','Semi-annually','Quarterly','Monthly'];
+const freqVals=[1,2,4,12];
+let mode='compound', myChart=null, lastVerdict='', currentVerdict='', lastHoroIdx=-1, activeSpeech=null;
+
+const BIZARRE_ITEMS=[
+  {emoji:'📱',thing:'iPhone 17 Pro',price:160000,note:'Apple is proud of you'},
+  {emoji:'🍕',thing:'Dominos Large Pizza',price:499,note:'thats a lot of cheesy crust'},
+  {emoji:'🚕',thing:'Rapido rides BLR to airport',price:350,note:'never drive yourself again'},
+  {emoji:'🧋',thing:'Starbucks Venti',price:550,note:'you are the Starbucks'},
+  {emoji:'✈️',thing:'Mumbai to Goa flights',price:3500,note:'go touch some sand'},
+  {emoji:'🎮',thing:'PS5 (full price)',price:54990,note:'you could open a gaming cafe'},
+  {emoji:'🐄',thing:'Cows (avg price)',price:50000,note:'agricultural empire incoming'},
+  {emoji:'🏏',thing:'IPL tickets (premium)',price:8000,note:'BCCI investor era'},
+  {emoji:'🌯',thing:'Rolls from fav dhaba',price:30,note:'roughly a billion calories'},
+  {emoji:'🛵',thing:'Activa 6G',price:80000,note:'literally a fleet'},
+  {emoji:'🏠',thing:'Mumbai parking spot',price:500000,note:'just the parking. just the parking.'},
+  {emoji:'🎓',thing:'Engineering semester fees',price:75000,note:'knowledge is expensive'},
+];
+
+const POP_CULTURE=[
+  {av:'🦁',name:'Mufasa (The Lion King)',q:'Forgot to tell Simba about compound interest. Simba\'s investing Pride Rock revenue in FDs. Simple interest. The hyenas now own the Pridelands.',vt:'bad',vl:'🔴 simple interest enjoyer'},
+  {av:'🧠',name:'Walter White (Breaking Bad)',q:'Ran a 1400 crore empire and buried the cash in barrels. Zero compounding. A decent index fund would have made him richer with FAR less murder.',vt:'bad',vl:'🔴 should have called a SEBI broker'},
+  {av:'🐉',name:'Daenerys Targaryen (GoT)',q:'Three dragons = three fire-breathing high-yield assets. Did she compound? No. She blew up her diversified portfolio in one episode. Classic YOLO investor.',vt:'bad',vl:'🔴 liquidated all assets prematurely'},
+  {av:'🤖',name:'Tony Stark (Iron Man)',q:'Started Stark Industries at 21, reinvested EVERYTHING. R&D compound rate was basically 40% YoY for 20 years. Reluctant compound interest icon.',vt:'good',vl:'🟢 compound bro (accidental)'},
+  {av:'👴',name:'Warren Buffett IRL',q:'99% of his wealth accumulated after age 50. Literally a compound interest bar chart wearing glasses and eating a McChicken.',vt:'good',vl:'🟢 the final form of compound interest'},
+  {av:'🧙',name:'Shaktimaan',q:'Has supernatural powers. Been defending India since 1997. Never thought to invest. Still renting his superhero HQ at 80k per month. Inflation is his actual villain.',vt:'neutral',vl:'🟡 hero to everyone except his portfolio'},
+  {av:'🧊',name:'Elsa (Frozen)',q:'Built an entire ice palace overnight with zero material cost. Should have monetized that. Real estate, events, tourism. Instead just lived there alone. Compounding missed.',vt:'bad',vl:'🔴 terrible asset utilization'},
+  {av:'🕷️',name:'Spider-Man',q:'With great power comes great responsibility. With 10L and 30 years at 12% comes 2.9 crore. Peter Parker is still a freelance photographer. The math is not mathing, Peter.',vt:'bad',vl:'🔴 great power, no portfolio'},
+  {av:'🐒',name:'Hanuman',q:'Crossed an ocean, lifted a mountain, mythologically immortal. Has never once checked his portfolio. Does not need compound interest. We are not Hanuman.',vt:'neutral',vl:'🟡 above such earthly concerns'},
+];
+
+const VC=[
+  "YOU ARE THE WOLF OF DALAL STREET 🐺",
+  "Future You is throwing a party. Past You is invited. 🎉",
+  "Even Scrooge McDuck is impressed. 🦆",
+  "Your money is doing CrossFit while you sleep. 💪",
+  "The Ambani family is watching you nervously. 👀",
+  "Compound interest said: bet. 📈",
+  "Warren Buffett just felt a disturbance in the Force. The good kind.",
+  "Your money has babies. Those babies have babies. It is a dynasty now.",
+  "You are basically a plant. You just sit there and grow. Silently. Menacingly.",
+  "Rakesh Jhunjhunwala's ghost is nodding approvingly right now.",
+  "Most responsible thing you have done since eating a vegetable in 2019.",
+  "The interest is compounding. So is your superiority complex. Both valid.",
+  "Your bank account is doing a villain monologue and it is WINNING.",
+  "Every year your money says: same time next year, but bigger. Like a bad ex.",
+  "The RBI governor just smiled. He does not smile. Ever.",
+  "You are the main character AND the investor. Double threat.",
+  "Dhirubhai Ambani started with less. No pressure. Actually, some pressure.",
+  "Your future self just upgraded from a hatchback to an SUV. Because of you.",
+  "Even the interest on your interest is earning interest. Turtles all the way down.",
+  "Paisa badhta hai toh dil bhi badhta hai. Ancient wisdom. Probably.",
+  "Your SIP is doing better than most people's careers. Do not tell them.",
+  "The stock market is chaos. Your compound interest does not care. Serene.",
+  "You are not rich yet but the graph says otherwise. The graph does not lie.",
+  "Slow and steady wins the race. Also the house, the car, and the retirement villa."
+];
+const VS=[
+  "THIS IS NOT IT CHIEF. 😬",
+  "Bhai... bhai nahi. 💀",
+  "Your money is on a treadmill. Same speed. Forever. 🏃",
+  "Even a piggy bank is judging you rn. 🐷",
+  "You chose... poorly. Indiana Jones, probably.",
+  "The FD aunty at your bank is concerned. 📉",
+  "Your money grew. A little. Like a bonsai tree nobody waters.",
+  "Simple interest is walking when you could have a rocket.",
+  "Congratulations. You selected the option that makes economists cry.",
+  "This is what happens when you skip finance chapter in 10th standard.",
+  "Your interest has one emotion: disappointment.",
+  "Somewhere a CA is weeping and they do not know why. It is you.",
+  "You left so much money on the table the table is embarrassed.",
+  "The difference over 20 years is basically a car. You chose the bus.",
+  "Your money had one job. The easiest possible version of that job.",
+  "Even a coconut tree compounds faster. Coconuts grow more coconuts.",
+  "This is fine. Everything is fine. Your returns are not fine.",
+  "Linear growth in an exponential world. Checkers on a chess board.",
+  "Inflation is eating your lunch. Simple interest is watching. Doing nothing.",
+  "Your bank account is a flat line. Also what a heart monitor looks like when it gives up.",
+  "Simple interest does not pick back. It just exists. Sadly.",
+  "The compound version of you is on a yacht. This version is fine too. Probably.",
+  "Your returns are so predictable they bore even themselves.",
+  "Ek baar soch lo. Bas ek baar. Compound karta toh kya hota. Kya hota bhai."
+];
+const REGRET_CRIES=[
+  "That is literally a Tata Nexon. Just sitting there. Not yours. Because of timing.",
+  "This gap could have been your first home down payment. It is not.",
+  "The 8th wonder of the world just charged you a late fee.",
+  "Somewhere your 25-year-old self is making a terrible decision. That is this.",
+  "That number keeps growing every day you do not start. Right now. As you read this.",
+  "Even a pigeon who accidentally pecked a SIP form in 2010 is richer than this alternate you.",
+  "Your future self just looked at this number and went very quiet.",
+  "This is the cost of watching one more season before investing. Worth it?",
+  "The universe offered you compound interest. You said maybe later. It said okay.",
+];
+const EMI_ROASTS=[
+  "The bank is not your friend. The bank is the final boss.",
+  "You are paying the bank to use money they got from other people. Think about that.",
+  "The total interest could buy a new Activa every year for the entire tenure.",
+  "Your EMI is the bank's compound interest working against you. Poetic. Painful.",
+  "You borrowed from the future to pay for today. The future is not happy.",
+  "The interest in your first EMIs is so high it should be illegal. It is not.",
+  "Congratulations. You are funding the bank manager's bonus this quarter.",
+  "Pro tip: prepay when you can. The bank does not want you to know this.",
+  "Total payment vs loan amount is basically another loan. Inside your loan. Loanception.",
+  "Your total payment means the bank earns more interest than you borrowed. Poggers.",
+];
+const HOROSCOPES=[
+  {sign:'♈',name:'ARIES',reading:'Mars says you will make a large impulsive purchase this week. It is already in your cart. You know which one. Close the tab. You know you will not.',stock:'Zomato',num:4,avoid:'crypto at 2am',energy:'impulsive chaos 🔥'},
+  {sign:'♉',name:'TAURUS',reading:'Venus blesses your savings account but only if you stop ordering Swiggy at midnight. You will not stop. The stars are aware. They are tired of telling you.',stock:'ITC',num:8,avoid:'flash sales',energy:'comfort spending 🛋️'},
+  {sign:'♊',name:'GEMINI',reading:'Mercury indicates two contradictory financial decisions today. One excellent. One a Zepto order. You will not know which until later.',stock:'Paytm (lol)',num:3,avoid:'yourself',energy:'chaotic neutral 🌀'},
+  {sign:'♋',name:'CANCER',reading:'The moon weeps for your FD returns. She has been weeping for 7 years. An index fund is trying to get your attention. It has been waving since 2018.',stock:'HDFC Bank',num:7,avoid:'emotional investing',energy:'nostalgic regret 🌙'},
+  {sign:'♌',name:'LEO',reading:'The sun shines on your portfolio mostly so everyone can see how small it is. Jupiter says start that SIP. Mercury says you will forget the password.',stock:'Nykaa',num:9,avoid:'telling people your portfolio value',energy:'main character energy 👑'},
+  {sign:'♍',name:'VIRGO',reading:'You have a spreadsheet with 47 tabs tracking your expenses. You have not looked at it in 8 months. Saturn judges this. So do I. So does everyone.',stock:'Infosys',num:2,avoid:'overthinking, start already',energy:'productive procrastination 📊'},
+  {sign:'♎',name:'LIBRA',reading:'Venus is torn between two mutual funds and cannot decide. Neither can you. The opportunity cost of your indecision now has its own compound interest.',stock:'Asian Paints',num:6,avoid:'analysis paralysis',energy:'balanced but stuck ⚖️'},
+  {sign:'♏',name:'SCORPIO',reading:'Pluto reveals hidden wealth in your name. It is 347 rupees in an old SBI account from 2014. You forgot the branch. The branch also forgot you.',stock:'SBI',num:0,avoid:'revenge investing',energy:'suspicious intensity 🦂'},
+  {sign:'♐',name:'SAGITTARIUS',reading:'Jupiter laughs at your risk appetite. Not in a good way. You panic sold in 2020. The stocks recovered. You did not buy back.',stock:'Bajaj Finance',num:5,avoid:'panic selling',energy:'optimistic but wrong 🏹'},
+  {sign:'♑',name:'CAPRICORN',reading:'Saturn says you are doing everything right and will be rich at 67. The retirement villa awaits. You will be too tired to enjoy the pool.',stock:'LIC',num:1,avoid:'working too hard to spend it',energy:'delayed gratification 🏔️'},
+  {sign:'♒',name:'AQUARIUS',reading:'Uranus disrupts your financial plan. Again. You had a plan? The stars are shocked. Most Aquarians vibes-based invest and hope. Are you most Aquarians? Yes.',stock:'Wipro',num:11,avoid:'vibes-based investing (but you will)',energy:'galaxy-brained chaos 🌊'},
+  {sign:'♓',name:'PISCES',reading:'Neptune fogs your understanding of compounding. Every time someone explains it you nod and go back to a savings account. This app will not change that. I tried.',stock:'Titan',num:12,avoid:'nodding without understanding',energy:'dreamy confusion 🐟'},
+];
+const TICKER_DATA=[
+  ['COMPOUND','+infinity%'],['SIMPLE','-sadness%'],['YOUR FUTURE','LOADING...'],
+  ['INFLATION','eating ur lunch'],['NIFTY50','vibing'],['YOUR EMI','bleeding'],
+  ['PAISA','badhta hai bhai'],['FD AUNTY','concerned'],['RAKESH JJ GHOST','watching'],
+  ['DOGE','still somehow exists'],['BITCOIN','who knows lol'],['YOUR BANK','thriving on ur interest'],
+  ['TIME IN MARKET','beats timing market'],['RENT','going up forever'],
+  ['GOLD','your mum was right'],['10TH STD FINANCE','relevant af now'],
+  ['RUSHABXCLAUDE','built this chaos'],['MAIHOORUSH','subscribe'],
+];
+
+// ── HELPERS ──────────────────────────────────────────────────
+function fmt(n){
+  if(n>=10000000) return '₹'+(n/10000000).toFixed(2)+'Cr';
+  if(n>=100000) return '₹'+(n/100000).toFixed(2)+'L';
+  return '₹'+Math.round(n).toLocaleString('en-IN');
+}
+
+// ── TICKER ────────────────────────────────────────────────────
+(function(){
+  const d=[...TICKER_DATA,...TICKER_DATA];
+  document.getElementById('ticker-inner').innerHTML=d.map(([k,v])=>`<span class="t-item"><b>${k}</b>${v}</span>`).join('');
+})();
+
+// ── SLIDES ────────────────────────────────────────────────────
+let currentSlide=0;
+const track=document.getElementById('slides-track');
+const viewport=document.getElementById('slides-viewport');
+const dots=document.querySelectorAll('.dot');
+
+function goSlide(idx){
+  currentSlide=idx;
+  track.style.transform=`translateX(-${idx*100}%)`;
+  dots.forEach((d,i)=>d.classList.toggle('active',i===idx));
+  // resize chart if on calc slide
+  if(idx===0 && myChart) myChart.resize();
+}
+
+// touch swipe for slides
+let tStartX=0, tStartY=0, swiping=false;
+viewport.addEventListener('touchstart',e=>{
+  tStartX=e.touches[0].clientX;
+  tStartY=e.touches[0].clientY;
+  swiping=true;
+},{passive:true});
+viewport.addEventListener('touchend',e=>{
+  if(!swiping) return;
+  const dx=e.changedTouches[0].clientX-tStartX;
+  const dy=e.changedTouches[0].clientY-tStartY;
+  if(Math.abs(dx)>Math.abs(dy) && Math.abs(dx)>40){
+    if(dx<0 && currentSlide<2) goSlide(currentSlide+1);
+    else if(dx>0 && currentSlide>0) goSlide(currentSlide-1);
+  }
+  swiping=false;
+},{passive:true});
+
+// mouse drag for desktop
+let mStartX=0, mDragging=false;
+viewport.addEventListener('mousedown',e=>{mStartX=e.clientX;mDragging=true;});
+viewport.addEventListener('mouseup',e=>{
+  if(!mDragging) return;
+  const dx=e.clientX-mStartX;
+  if(Math.abs(dx)>40){
+    if(dx<0 && currentSlide<2) goSlide(currentSlide+1);
+    else if(dx>0 && currentSlide>0) goSlide(currentSlide-1);
+  }
+  mDragging=false;
+});
+viewport.addEventListener('mouseleave',()=>mDragging=false);
+
+// ── CALCULATOR ────────────────────────────────────────────────
+function setMode(m){
+  mode=m;
+  document.getElementById('btn-simple').classList.toggle('active',m==='simple');
+  document.getElementById('btn-compound').classList.toggle('active',m==='compound');
+  const sf=document.getElementById('sl-freq');
+  sf.style.opacity=m==='compound'?'1':'.35';
+  sf.style.pointerEvents=m==='compound'?'auto':'none';
+  sf.className='sl-box '+(m==='compound'?'sl-gold':'');
+  update();
+}
+
+function update(){
+  const P=+document.getElementById('principal').value;
+  const r=+document.getElementById('rate').value;
+  const t=+document.getElementById('years').value;
+  const fi=+document.getElementById('freq').value;
+  const n=freqVals[fi];
+  document.getElementById('v-principal').textContent=fmt(P);
+  document.getElementById('v-rate').textContent=r+'%';
+  document.getElementById('v-years').textContent=t+' yr'+(t>1?'s':'');
+  document.getElementById('v-freq').textContent=freqLabels[fi];
+  const simple=P*(1+(r/100)*t);
+  const compound=P*Math.pow(1+r/(100*n),n*t);
+  const myFinal=mode==='simple'?simple:compound;
+  const myInt=myFinal-P;
+  document.getElementById('m-yours').textContent=fmt(myFinal);
+  document.getElementById('m-yours').style.color=mode==='simple'?'var(--cyan)':'var(--gold)';
+  document.getElementById('m-interest').textContent=fmt(myInt);
+  document.getElementById('m-compound').textContent=fmt(compound);
+  // Verdict
+  const pool=mode==='compound'?VC:VS;
+  let v; do{v=pool[Math.floor(Math.random()*pool.length)];}while(v===lastVerdict&&pool.length>1);
+  lastVerdict=currentVerdict=v;
+  const el=document.getElementById('verdict-text');
+  el.textContent=v; el.className='v-text '+mode;
+  el.classList.add('tick'); setTimeout(()=>el.classList.remove('tick'),300);
+  document.getElementById('speak-icon').textContent='🔊';
+  document.getElementById('speak-label').textContent='SPEAK IT';
+  // Chart
+  const labels=Array.from({length:t+1},(_,i)=>i);
+  const cData=labels.map(y=>P*Math.pow(1+r/(100*n),n*y));
+  const sData=labels.map(y=>P*(1+(r/100)*y));
+  if(myChart){
+    myChart.data.labels=labels;
+    myChart.data.datasets[0].data=cData;
+    myChart.data.datasets[1].data=sData;
+    myChart.update();
+  } else {
+    myChart=new Chart(document.getElementById('chart').getContext('2d'),{
+      type:'line',
+      data:{labels,datasets:[
+        {label:'Compound',data:cData,borderColor:'#ffd60a',backgroundColor:'rgba(255,214,10,.07)',fill:true,tension:.35,pointRadius:0,borderWidth:2},
+        {label:'Simple',data:sData,borderColor:'#00d4ff',backgroundColor:'rgba(0,212,255,.05)',fill:true,tension:0,pointRadius:0,borderWidth:1.5,borderDash:[5,4]},
+      ]},
+      options:{responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{display:false},tooltip:{backgroundColor:'#1a1a26',titleColor:'#6b6b8a',bodyColor:'#f0f0ff',borderColor:'#2a2a3f',borderWidth:1,
+          callbacks:{title:i=>'Year '+i[0].label,label:i=>' '+i.dataset.label+': '+fmt(i.raw)}}},
+        scales:{
+          x:{ticks:{color:'#6b6b8a',font:{family:'Space Mono',size:9},maxTicksLimit:8},grid:{color:'rgba(255,255,255,.04)'}},
+          y:{ticks:{color:'#6b6b8a',font:{family:'Space Mono',size:9},callback:v=>fmt(v)},grid:{color:'rgba(255,255,255,.04)'}},
+        }
+      }
+    });
+  }
+  // update bizarre
+  updateBizarre();
+}
+
+// ── SPEAK ─────────────────────────────────────────────────────
+document.getElementById('vol-slider').addEventListener('input',function(){
+  document.getElementById('vol-display').textContent=Math.round(this.value*100)+'%';
+});
+function speakVerdict(){
+  if(!currentVerdict) return;
+  const clean=currentVerdict.replace(/[\u{1F300}-\u{1FFFF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu,'').trim();
+  const vol=parseFloat(document.getElementById('vol-slider').value);
+  const btn=document.getElementById('speak-btn');
+  const icon=document.getElementById('speak-icon');
+  const lbl=document.getElementById('speak-label');
+  if(activeSpeech&&speechSynthesis.speaking){
+    speechSynthesis.cancel();icon.textContent='🔊';lbl.textContent='SPEAK IT';
+    btn.style.borderColor='var(--border)';btn.style.color='var(--muted)';activeSpeech=null;return;
+  }
+  if(!('speechSynthesis' in window)){icon.textContent='❌';lbl.textContent='NOT SUPPORTED';return;}
+  const utt=new SpeechSynthesisUtterance(clean);
+  utt.volume=vol;utt.rate=.92;utt.pitch=mode==='simple'?.75:1.15;
+  const voices=speechSynthesis.getVoices();
+  const pref=voices.find(v=>/google uk english male/i.test(v.name))||voices.find(v=>/daniel|alex|arthur/i.test(v.name))||voices.find(v=>v.lang==='en-GB')||voices.find(v=>v.lang.startsWith('en'));
+  if(pref) utt.voice=pref;
+  utt.onstart=()=>{icon.textContent='⏹';lbl.textContent='STOP';btn.style.borderColor=mode==='simple'?'var(--cyan)':'var(--gold)';btn.style.color=mode==='simple'?'var(--cyan)':'var(--gold)';};
+  utt.onend=utt.onerror=()=>{icon.textContent='🔊';lbl.textContent='SPEAK IT';btn.style.borderColor='var(--border)';btn.style.color='var(--muted)';activeSpeech=null;};
+  activeSpeech=utt;speechSynthesis.speak(utt);
+}
+speechSynthesis.onvoiceschanged=()=>{};
+
+// ── BIZARRE ───────────────────────────────────────────────────
+function updateBizarre(){
+  const P=+document.getElementById('principal').value||100000;
+  const r=+document.getElementById('rate').value||8;
+  const t=+document.getElementById('years').value||20;
+  const n=freqVals[+document.getElementById('freq').value]||1;
+  const myFinal=mode==='simple'?P*(1+(r/100)*t):P*Math.pow(1+r/(100*n),n*t);
+  const interest=myFinal-P;
+  const compound=P*Math.pow(1+r/(100*n),n*t);
+  const diff=compound-P*(1+(r/100)*t);
+  const grid=document.getElementById('bizarre-grid');
+  grid.innerHTML='';
+  [...BIZARRE_ITEMS].sort(()=>Math.random()-.5).slice(0,8).forEach(item=>{
+    const cnt=Math.max(1,Math.round(interest/item.price));
+    grid.innerHTML+=`<div class="biz-card flash"><div class="biz-icon">${item.emoji}</div><div><div class="biz-count">${cnt>999?cnt.toLocaleString('en-IN'):cnt}x</div><div class="biz-thing">${item.thing}</div><div class="biz-note">${item.note}</div></div></div>`;
+  });
+  document.getElementById('final-roast').innerHTML=mode==='simple'
+    ?`By choosing simple interest, you left <strong>${fmt(Math.abs(diff))}</strong> on the table. That is <strong>${Math.round(Math.abs(diff)/160000)} iPhone 17 Pros</strong>. Einstein is rolling in his grave. Albert, not Frank.`
+    :`Compound mode: you earn <strong>${fmt(diff)}</strong> MORE than simple. That is <strong>${Math.round(diff/499)} Dominos pizzas</strong>. You are the main character now.`;
+}
+
+// ── POP CULTURE ───────────────────────────────────────────────
+(function(){
+  document.getElementById('pc-container').innerHTML=POP_CULTURE.map(p=>`
+    <div class="pc-item"><div class="pc-av">${p.av}</div><div>
+    <div class="pc-name">${p.name}</div><div class="pc-q">"${p.q}"</div>
+    <span class="pc-v ${p.vt}">${p.vl}</span></div></div>`).join('');
+})();
+
+// ── REGRET ────────────────────────────────────────────────────
+function updateRegret(){
+  const late=+document.getElementById('regret-years').value;
+  document.getElementById('regret-years-out').textContent=late+' year'+(late>1?'s':'')+' late';
+  const P=+document.getElementById('principal').value||100000;
+  const r=+document.getElementById('rate').value||8;
+  const t=+document.getElementById('years').value||20;
+  const n=freqVals[+document.getElementById('freq').value]||1;
+  const withFull=P*Math.pow(1+r/(100*n),n*(t+late));
+  const withLate=P*Math.pow(1+r/(100*n),n*t);
+  document.getElementById('regret-number').textContent=fmt(withFull-withLate);
+  document.getElementById('regret-cry').textContent=REGRET_CRIES[Math.floor(Math.random()*REGRET_CRIES.length)];
+}
+
+// ── EMI ───────────────────────────────────────────────────────
+function updateEMI(){
+  const P=+document.getElementById('emi-p').value;
+  const r=+document.getElementById('emi-r').value;
+  const t=+document.getElementById('emi-t').value;
+  document.getElementById('emi-p-out').textContent=fmt(P);
+  document.getElementById('emi-r-out').textContent=r+'%';
+  document.getElementById('emi-t-out').textContent=t+' yr'+(t>1?'s':'');
+  const mr=r/100/12,mo=t*12;
+  const emi=mr===0?P/mo:P*mr*Math.pow(1+mr,mo)/(Math.pow(1+mr,mo)-1);
+  const tot=emi*mo,int=tot-P;
+  const iPct=Math.round((int/tot)*100),pPct=100-iPct;
+  document.getElementById('emi-monthly').textContent=fmt(emi);
+  document.getElementById('emi-int').textContent=fmt(int);
+  document.getElementById('emi-total').textContent=fmt(tot);
+  document.getElementById('emi-bar').style.width=iPct+'%';
+  document.getElementById('emi-p-pct').textContent=pPct+'%';
+  document.getElementById('emi-i-pct').textContent=iPct+'%';
+  document.getElementById('emi-roast').textContent=EMI_ROASTS[Math.floor(Math.random()*EMI_ROASTS.length)];
+}
+
+// ── HOROSCOPE ─────────────────────────────────────────────────
+function newHoroscope(){
+  let idx; do{idx=Math.floor(Math.random()*HOROSCOPES.length);}while(idx===lastHoroIdx&&HOROSCOPES.length>1);
+  lastHoroIdx=idx;
+  const h=HOROSCOPES[idx];
+  document.getElementById('horo-sign').textContent=h.sign;
+  document.getElementById('horo-name').textContent=h.name;
+  document.getElementById('horo-reading').textContent=h.reading;
+  document.getElementById('horo-stock').textContent=h.stock;
+  document.getElementById('horo-num').textContent=h.num;
+  document.getElementById('horo-avoid').textContent=h.avoid;
+  document.getElementById('horo-energy').textContent=h.energy;
+}
+
+// ── PULL TO REFRESH ───────────────────────────────────────────
+(function(){
+  const TH=90,MP=140,COINS=['💰','💵','🪙','💸','💴','🤑'];
+  let sY=0,pulling=false,triggered=false;
+  const ov=document.getElementById('ptr-overlay');
+  const hands=document.getElementById('ptr-hands');
+  const hint=document.getElementById('ptr-hint');
+  function coins(){for(let i=0;i<18;i++)setTimeout(()=>{const c=document.createElement('div');c.className='ptr-coin';c.textContent=COINS[Math.floor(Math.random()*COINS.length)];c.style.left=(Math.random()*92+2)+'vw';c.style.animationDuration=(0.7+Math.random()*.7)+'s';c.style.animationDelay=(Math.random()*.3)+'s';c.style.fontSize=(1.1+Math.random()*1.1)+'rem';document.body.appendChild(c);c.addEventListener('animationend',()=>c.remove());},i*35);}
+  function go(){if(triggered)return;triggered=true;ov.style.transition='height .2s ease';ov.style.height=TH+'px';hands.classList.add('hands-grabbing');hint.style.opacity='0';coins();setTimeout(()=>{ov.style.transition='height .32s ease';ov.style.height='0';hands.style.transform='translateY(-60px)';},520);setTimeout(()=>location.reload(),900);}
+  document.addEventListener('touchstart',e=>{if(window.scrollY===0){sY=e.touches[0].clientY;pulling=true;triggered=false;ov.style.transition='none';hands.style.transition='transform .1s ease';hands.classList.remove('hands-grabbing');hands.style.transform='translateY(0)';}},{passive:true});
+  document.addEventListener('touchmove',e=>{if(!pulling||triggered)return;const dy=e.touches[0].clientY-sY;if(dy<=0){ov.style.height='0';return;}const pull=Math.min(dy*.55,MP);ov.style.height=pull+'px';hands.style.transform='translateY('+(-(pull/MP)*20)+'px)';hint.style.opacity=pull>=TH?'1':String(pull/TH*.7);hint.textContent=pull>=TH?'release to reload 💸':'pull for money rain';hands.textContent=pull>=TH?'🤲':'🙌';},{passive:true});
+  document.addEventListener('touchend',()=>{if(!pulling)return;pulling=false;const h=parseFloat(ov.style.height||'0');if(h>=TH){go();}else{ov.style.transition='height .3s ease';ov.style.height='0';hands.style.transform='translateY(0)';hint.style.opacity='0';hands.textContent='🙌';}},{passive:true});
+})();
+
+// ── INIT ──────────────────────────────────────────────────────
+setMode('compound');
+updateRegret();
+updateEMI();
+newHoroscope();
+</script>
+</body>
+</html>
